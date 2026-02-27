@@ -1,0 +1,79 @@
+# RIVA Challenge - Fine-tuning YOLO11x on RIVA All (20 Epochs)
+# Base: yolo11x_riva_finetune_50epoch_standard_v2 (Best Checkpoint)
+# Dataset: RIVA All (Train + Val)
+
+# Model
+architecture: yolo11x
+pretrained: /data/Projects/RIVA-Challenge/riva-challenge/yolo11x_riva_finetune_50epoch_standard_v2/weights/best.pt
+num_classes: 1  # Single class: "cell"
+img_size: 1024
+
+# Dataset
+data_yaml: /data/Projects/RIVA-Challenge/data/riva_all_fixed100.yaml
+
+# Training
+epochs: 20
+batch_size: 4
+learning_rate: 0.001
+weight_decay: 0.0005
+warmup_epochs: 3
+patience: 0
+
+# Augmentation - STRICTLY FIXED SIZE (100x100)
+use_mosaic: false
+use_mixup: false
+mosaic_prob: 0.0
+mixup_prob: 0.0
+copy_paste_prob: 0.1
+close_mosaic_epochs: 20
+
+# Dynamic Mosaic Closing
+use_dynamic_mosaic: true
+mosaic_plateau_patience: 10
+mosaic_finetune_epochs: 5
+
+# Geometric Augmentation - ZERO JITTER
+degrees: 0.0
+translate: 0.0
+scale: 0.0
+shear: 0.0
+perspective: 0.0
+flipud: 0.5
+fliplr: 0.5
+
+# Color Augmentation
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+
+# Training precision
+mixed_precision: true
+
+# Loss weights
+box_loss_gain: 7.5
+cls_loss_gain: 0.5
+dfl_loss_gain: 1.5
+pose_loss_gain: 12.0
+
+# Weighted sampling
+use_weighted_sampling: false
+
+# Inference
+conf_threshold: 0.001
+iou_threshold: 0.7
+max_detections: 300
+
+# Paths
+data_dir: /data/Projects/RIVA-Challenge
+output_dir: riva-challenge
+experiment_name: yolo11x_riva_finetune_20epoch_all_final
+
+# Logging
+use_wandb: true
+wandb_project: riva-challenge
+log_interval: 10
+save_period: 2  # Save checkpoint every 2 epochs
+
+# Hardware
+device: "0"
+num_workers: 4  # Try 4, reduce to 0 if connection errors occur
