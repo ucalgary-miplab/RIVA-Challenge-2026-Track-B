@@ -86,19 +86,6 @@ python export_onnx.py
 ```
 Produces both FP32 and FP16 variants with dynamic batch size.
 
-## Classes
-
-| ID | Class | Description |
-|----|-------|-------------|
-| 0 | NILM | Negative for Intraepithelial Lesion or Malignancy |
-| 1 | ENDO | Endocervical cells |
-| 2 | INFL | Inflammatory cells |
-| 3 | ASCUS | Atypical Squamous Cells of Undetermined Significance |
-| 4 | LSIL | Low-grade Squamous Intraepithelial Lesion |
-| 5 | HSIL | High-grade Squamous Intraepithelial Lesion |
-| 6 | ASCH | Atypical Squamous Cells, cannot exclude HSIL |
-| 7 | SCC | Squamous Cell Carcinoma |
-
 ## License
 
 See [LICENSE](LICENSE).
