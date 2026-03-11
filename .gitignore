@@ -1,0 +1,124 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+viz_adhoc
+pipeline_outputs/
+
+runs/
+data/
+visualizations/
+logs/
+models/
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+#*.ipynb
+
+# Data files - These are typically large and should not be committed
+*.csv
+*.h5
+*.h5ad
+*.hdf5
+*.mat
+*.mtx
+*.loom
+*.gz
+*.zip
+*.tar
+
+# Image files
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.tif
+
+# Log files
+*.log
+logs/*
+!logs/.gitkeep
+
+# Environment-specific files
+.env.local
+.env.*.local
+
+# Backup and temporary files
+*.bak
+*.tmp
+*.temp
+*~
+*#
+output/
+runs/train/*
+
+*.pt
+*.onnx
+
+# Dataset (large, downloaded separately)
+riva-cervical-cytology-challenge-isbi-2026/
+
+# Submission files
+submissions/*
+!submissions/.gitkeep
+submission*.csv
+
+# Weights & Biases
+wandb/
+*.wandb
+**/wandb-*
+**/*_wandb/
+
+
+*.pt
+*.onnx
+# SipakMed Labels
+riva-challenge/sipakmed_yolo/**/*.txt
+riva-challenge/sipakmed_yolo/**/*.cache
+
+# Checkpoints
+*.ckpt
+*.pt
