@@ -1,37 +1,83 @@
-# RIVA Challenge - Inference Optimization
+# RIVA Challenge 2026 — Track B: Detection Solution
 
-This repository contains the necessary scripts and configurations to run the inference pipeline and reproduce the optimized testing methodology for the RIVA Challenge (Cervical Cytology Object Detection) final evaluation phase.
+8-class cell detection and classification in Pap smear images using YOLO11x, developed for the [RIVA Cervical Cytology Challenge](https://lia-ditella.github.io/rivachallenge/) (ISBI 2026).
 
-## Prerequisites
-Ensure you have the required dependencies installed:
+## Setup
+
 ```bash
 pip install -r requirements.txt
 ```
 
-## Directory Structure
-- `scripts/`: Contains the core Python scripts for data preparation, inference, and predictions refinement.
-- `configs/`: Contains the necessary YAML configuration files defining dataset splits and labels.
+Requires Python 3.10+ with a CUDA-capable GPU.
 
-## Methodology Steps
+## Directory Structure
+
+```
+├── checkpoints/
+│   ├── epoch7.pt              # YOLO11x fine-tuned weights (LFS)
+│   └── epoch7_fp16.onnx       # FP16 ONNX model for faster inference (LFS)
+├── configs/
+│   └── yolo11x_finetune_riva_all_20epochs_final.yaml
+├── scripts/
+│   ├── convert_apacs.py       # Convert APACS dataset
+│   ├── convert_riva.py        # Convert RIVA dataset
+│   ├── convert_sipakmed_tiled.py  # Convert SipakMed dataset
+│   ├── prepare_specific_finetune_data.py
+│   ├── infer.py               # Single-image inference with prior-guided NMS
+│   ├── run_split_inference.py  # Full split inference pipeline
+│   └── refine_detections.py   # Nucleus centering refinement
+├── export_onnx.py             # Export .pt to ONNX (FP32 + FP16)
+└── requirements.txt
+```
+
+## Methodology
 
 ### 1. Dataset Preparation
-Convert the varied raw datasets into a standardized format with fixed 100x100 bounding boxes centered on the nuclei.
-- **RIVA Dataset:** `python scripts/convert_riva.py`
-- **APACS Dataset:** `python scripts/convert_apacs.py`
-- **SipakMed Dataset:** `python scripts/convert_sipakmed_tiled.py`
+Convert raw datasets into a standardized format with fixed 100x100 bounding boxes centered on nuclei:
+- **RIVA:** `python scripts/convert_riva.py`
+- **APACS:** `python scripts/convert_apacs.py`
+- **SipakMed:** `python scripts/convert_sipakmed_tiled.py`
 
-### 2. Inference Pipeline (Hyperparameter Optimization)
-To generate predictions using the subclass-specific ensemble and density-based dynamic non-maximum suppression (NMS):
+### 2. Inference Pipeline
+Generate predictions using subclass-specific TTA and density-based dynamic NMS:
 ```bash
-python scripts/run_split_inference.py
+python scripts/run_split_inference.py \
+    --img-dir /path/to/test/images \
+    --model checkpoints/epoch7.pt \
+    --output submission.csv
 ```
-This script dynamically applies specialized Test-Time Augmentations (TTA) based on the image's suspected diagnosis. You may adjust parameters such as base IoU thresholds inside the script or configure different Test-Time Augmentation strategies (`flip_only`, `rot_flip_scale`, `d4_clahe_scale`) to optimize test-time latency and recall.
+
+The pipeline:
+1. **Splits** images into subgroups by filename prefix (HSIL, SCC, LSIL, ASCUS, DEFAULT)
+2. **Detects** each subgroup with per-class TTA strategies (`flip_only`, `rot_flip_scale`, `d4_clahe_scale`) and optimized NMS thresholds
+3. **Merges** all subgroup detections
 
 ### 3. Nucleus Centering Refinement
-To apply the final structural heuristic that translates bounding boxes to perfectly center the densest chromocenter in the localized patch:
+Apply a structural heuristic to center bounding boxes on the densest chromocenter:
 ```bash
 python scripts/refine_detections.py
 ```
 
-## Referencing
-This codebase is an accompaniment to the full methodology report outlining the data augmentation, cascades, and conditional inference strategies used for the RIVA challenge.
+### 4. ONNX Export (Optional)
+Export the model to ONNX format for faster inference:
+```bash
+python export_onnx.py
+```
+Produces both FP32 and FP16 variants with dynamic batch size.
+
+## Classes
+
+| ID | Class | Description |
+|----|-------|-------------|
+| 0 | NILM | Negative for Intraepithelial Lesion or Malignancy |
+| 1 | ENDO | Endocervical cells |
+| 2 | INFL | Inflammatory cells |
+| 3 | ASCUS | Atypical Squamous Cells of Undetermined Significance |
+| 4 | LSIL | Low-grade Squamous Intraepithelial Lesion |
+| 5 | HSIL | High-grade Squamous Intraepithelial Lesion |
+| 6 | ASCH | Atypical Squamous Cells, cannot exclude HSIL |
+| 7 | SCC | Squamous Cell Carcinoma |
+
+## License
+
+See [LICENSE](LICENSE).
