@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIVA Cell Detection</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+
+  header { background: #1a1d27; padding: 14px 24px; border-bottom: 1px solid #2a2d3a; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 1.25rem; font-weight: 600; color: #fff; }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  header .dot.ok { background: #00c853; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 53px); }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } }
+
+  /* Sidebar */
+  .sidebar { background: #1a1d27; border-right: 1px solid #2a2d3a; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #888; margin-bottom: 8px; }
+
+  /* Drop zone */
+  .dropzone { border: 2px dashed #3a3d4a; border-radius: 8px; padding: 28px 16px; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+  .dropzone:hover, .dropzone.dragover { border-color: #00c853; background: rgba(0,200,83,0.05); }
+  .dropzone p { font-size: 0.85rem; color: #aaa; }
+  .dropzone .filename { margin-top: 8px; font-size: 0.8rem; color: #00c853; word-break: break-all; }
+
+  /* Controls */
+  .control { display: flex; flex-direction: column; gap: 4px; }
+  .control label { font-size: 0.8rem; color: #ccc; display: flex; justify-content: space-between; align-items: center; }
+  .control label span.val { font-variant-numeric: tabular-nums; color: #00c853; }
+  .control input[type=range] { width: 100%; accent-color: #00c853; }
+  .control input[type=number] { background: #12141c; border: 1px solid #3a3d4a; border-radius: 4px; color: #e0e0e0; padding: 6px 8px; width: 100%; font-size: 0.85rem; }
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .control-row input[type=checkbox] { accent-color: #00c853; width: 16px; height: 16px; }
+  .control-row label { font-size: 0.85rem; cursor: pointer; }
+
+  /* Run button */
+  .run-btn { width: 100%; padding: 10px; border: none; border-radius: 6px; background: #00c853; color: #000; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .run-btn:hover { opacity: 0.9; }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .spinner { width: 16px; height: 16px; border: 2px solid transparent; border-top-color: #000; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+  .run-btn.loading .spinner { display: block; }
+  .run-btn.loading .btn-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Main area */
+  .main { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow: auto; background: #12141c; }
+  .main canvas { max-width: 100%; max-height: calc(100vh - 140px); border-radius: 6px; background: #1a1d27; }
+  .status-bar { margin-top: 12px; font-size: 0.85rem; color: #aaa; min-height: 1.2em; }
+  .status-bar.error { color: #ff5252; }
+
+  /* Hidden file input */
+  #fileInput { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="dot" id="healthDot"></div>
+  <h1>RIVA Cell Detection</h1>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <!-- Upload -->
+    <div>
+      <div class="section-title">Image</div>
+      <div class="dropzone" id="dropzone">
+        <p>Drop image here or click to upload</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+
+    <!-- Parameters -->
+    <div>
+      <div class="section-title">Parameters</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="control">
+          <label>Confidence threshold <span class="val" id="confVal">0.001</span></label>
+          <input type="range" id="conf" min="0" max="1" step="0.001" value="0.001">
+        </div>
+        <div class="control">
+          <label>IoU threshold <span class="val" id="iouVal">0.70</span></label>
+          <input type="range" id="iou" min="0" max="1" step="0.01" value="0.7">
+        </div>
+        <div class="control-row">
+          <input type="checkbox" id="flipTta">
+          <label for="flipTta">Flip TTA</label>
+        </div>
+        <div class="control">
+          <label>Fixed size (0 = raw)</label>
+          <input type="number" id="fixedSize" value="100" min="0" max="500">
+        </div>
+      </div>
+    </div>
+
+    <!-- Run -->
+    <button class="run-btn" id="runBtn" disabled>
+      <div class="spinner"></div>
+      <span class="btn-text">Run Detection</span>
+    </button>
+  </aside>
+
+  <main class="main">
+    <canvas id="canvas" width="800" height="600"></canvas>
+    <div class="status-bar" id="status">Upload an image to begin</div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const dropzone = $('#dropzone');
+const fileInput = $('#fileInput');
+const canvas = $('#canvas');
+const ctx = canvas.getContext('2d');
+const runBtn = $('#runBtn');
+const status = $('#status');
+const confSlider = $('#conf');
+const iouSlider = $('#iou');
+const confVal = $('#confVal');
+const iouVal = $('#iouVal');
+const healthDot = $('#healthDot');
+
+let currentFile = null;
+let currentImage = null; // HTMLImageElement for redrawing
+
+// Health check
+fetch('/health').then(r => r.json()).then(d => {
+  if (d.status === 'ok' && d.model_loaded) healthDot.classList.add('ok');
+}).catch(() => {});
+
+// Slider display
+confSlider.addEventListener('input', () => { confVal.textContent = parseFloat(confSlider.value).toFixed(3); });
+iouSlider.addEventListener('input', () => { iouVal.textContent = parseFloat(iouSlider.value).toFixed(2); });
+
+// File upload
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) {
+    setStatus('Please select an image file', true);
+    return;
+  }
+  currentFile = file;
+  runBtn.disabled = false;
+
+  // Show filename
+  dropzone.innerHTML = `<p>Drop image here or click to upload</p><div class="filename">${file.name}</div>`;
+
+  // Preview on canvas
+  const img = new Image();
+  img.onload = () => {
+    currentImage = img;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    setStatus('Ready — click Run Detection');
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+// Run detection
+runBtn.addEventListener('click', runDetection);
+
+async function runDetection() {
+  if (!currentFile) return;
+
+  runBtn.disabled = true;
+  runBtn.classList.add('loading');
+  setStatus('Running inference...');
+
+  const params = new URLSearchParams({
+    conf_threshold: confSlider.value,
+    iou_threshold: iouSlider.value,
+    flip_tta: $('#flipTta').checked,
+    fixed_size: $('#fixedSize').value,
+  });
+
+  const formData = new FormData();
+  formData.append('file', currentFile);
+
+  try {
+    const resp = await fetch(`/predict?${params}`, { method: 'POST', body: formData });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || `Server error ${resp.status}`);
+    }
+    const data = await resp.json();
+    drawResults(data);
+    setStatus(`${data.num_detections} detection${data.num_detections !== 1 ? 's' : ''} found`);
+  } catch (e) {
+    setStatus(`Error: ${e.message}`, true);
+  } finally {
+    runBtn.disabled = false;
+    runBtn.classList.remove('loading');
+  }
+}
+
+function drawResults(data) {
+  if (!currentImage) return;
+
+  // Redraw clean image
+  canvas.width = currentImage.naturalWidth;
+  canvas.height = currentImage.naturalHeight;
+  ctx.drawImage(currentImage, 0, 0);
+
+  const sx = canvas.width / data.image_width;
+  const sy = canvas.height / data.image_height;
+
+  ctx.strokeStyle = '#00FF00';
+  ctx.lineWidth = 2;
+  ctx.font = `bold ${Math.max(12, Math.round(canvas.width / 80))}px sans-serif`;
+  ctx.fillStyle = '#00FF00';
+
+  for (const det of data.detections) {
+    const bx = (det.x - det.width / 2) * sx;
+    const by = (det.y - det.height / 2) * sy;
+    const bw = det.width * sx;
+    const bh = det.height * sy;
+
+    ctx.strokeRect(bx, by, bw, bh);
+
+    const label = `${(det.confidence * 100).toFixed(1)}%`;
+    const tm = ctx.measureText(label);
+    const lh = Math.max(14, Math.round(canvas.width / 80)) + 4;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(bx, by - lh, tm.width + 6, lh);
+    ctx.fillStyle = '#00FF00';
+    ctx.fillText(label, bx + 3, by - 4);
+  }
+}
+
+function setStatus(msg, isError = false) {
+  status.textContent = msg;
+  status.className = 'status-bar' + (isError ? ' error' : '');
+}
+</script>
+</body>
+</html>

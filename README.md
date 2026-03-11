@@ -13,6 +13,9 @@ Requires Python 3.10+ with a CUDA-capable GPU.
 ## Directory Structure
 
 ```
+├── api.py                     # FastAPI prediction server with web UI
+├── static/
+│   └── index.html             # Web UI for interactive detection
 ├── checkpoints/
 │   ├── epoch7.pt              # YOLO11x fine-tuned weights (LFS)
 │   └── epoch7_fp16.onnx       # FP16 ONNX model for faster inference (LFS)
@@ -29,6 +32,24 @@ Requires Python 3.10+ with a CUDA-capable GPU.
 ├── export_onnx.py             # Export .pt to ONNX (FP32 + FP16)
 └── requirements.txt
 ```
+
+## Web UI
+
+Start the API server and open `http://localhost:8000` in a browser:
+
+```bash
+python api.py
+```
+
+The UI lets you upload an image, adjust detection parameters (confidence threshold, IoU threshold, flip TTA, fixed box size), and visualize bounding box predictions overlaid on the image.
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/` | Redirects to the web UI |
+| `GET` | `/health` | Health check and model status |
+| `POST` | `/predict` | Run detection on an uploaded image |
 
 ## Methodology
 
