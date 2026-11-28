@@ -1,0 +1,39 @@
+# Version control
+.git/
+.gitattributes
+.gitignore
+
+# Model checkpoints (volume-mounted at runtime)
+checkpoints/
+*.pt
+*.onnx
+
+# Training data and outputs
+data/
+runs/
+
+# Scripts and configs (not needed in container)
+scripts/
+configs/
+
+# Development
+venv/
+__pycache__/
+*.pyc
+.claude/
+
+# Documentation
+README.md
+LICENSE
+
+# Images
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+
+# Misc
+export_onnx.py
+.dockerignore
+docker-compose.yml

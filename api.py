@@ -2,6 +2,7 @@
 
 import os
 import threading
+import time
 from contextlib import asynccontextmanager
 
 import cv2
@@ -15,7 +16,7 @@ from ultralytics import YOLO
 
 CLASS_NAMES = ["NILM", "ENDO", "INFL", "ASCUS", "LSIL", "HSIL", "ASCH", "SCC"]
 
-MODEL_PATH = os.environ.get("MODEL_PATH", "checkpoints/epoch7.pt")
+MODEL_PATH = os.environ.get("MODEL_PATH", "checkpoints/epoch7_fp16.onnx")
 
 model = None
 model_lock = threading.Lock()
@@ -38,7 +39,16 @@ app = FastAPI(title="RIVA Cell Detection API", lifespan=lifespan)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model_loaded": model is not None, "model_path": MODEL_PATH}
+    import onnxruntime as ort
+    providers = ort.get_available_providers()
+    device = "cuda" if "CUDAExecutionProvider" in providers else "cpu"
+    return {
+        "status": "ok",
+        "model_loaded": model is not None,
+        "model_path": MODEL_PATH,
+        "device": device,
+        "onnx_providers": providers,
+    }
 
 
 @app.get("/")
@@ -61,6 +71,7 @@ async def predict(
 
     H, W = img.shape[:2]
 
+    start = time.perf_counter()
     with model_lock:
         if flip_tta:
             all_boxes, all_scores, all_classes = _predict_flip_tta(
@@ -70,6 +81,7 @@ async def predict(
             all_boxes, all_scores, all_classes = _predict_single(
                 img, conf_threshold, iou_threshold
             )
+    inference_time_ms = (time.perf_counter() - start) * 1000
 
     # Fixed box size (applied before NMS)
     if fixed_size > 0 and len(all_boxes) > 0:
@@ -110,6 +122,7 @@ async def predict(
         "image_width": W,
         "image_height": H,
         "num_detections": len(detections),
+        "inference_time_ms": round(inference_time_ms, 2),
         "detections": detections,
     }
 

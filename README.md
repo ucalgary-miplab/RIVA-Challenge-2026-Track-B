@@ -86,6 +86,23 @@ python export_onnx.py
 ```
 Produces both FP32 and FP16 variants with dynamic batch size.
 
+### 5. Serving the API with Docker
+`api.py` serves the FP16 ONNX model by default (override with `MODEL_PATH`) and has a web UI at `/`. `/health` reports which device and ONNX Runtime providers are in use.
+```bash
+docker compose up --build        # serves on :8000; checkpoints/ is mounted read-only
+```
+The image is CPU-only and does not include the checkpoints, so they must be present locally (`git lfs pull`).
+
+### 6. GPU vs CPU Benchmark
+Run one API instance on each device, then:
+```bash
+python benchmark.py --image path/to/image.png --gpu-url http://localhost:8000 --cpu-url http://localhost:8001
+```
+
+## Figures
+
+`docs/riva_val.pdf`: detections on validation images, one panel per class.
+
 ## License
 
 See [LICENSE](LICENSE).
